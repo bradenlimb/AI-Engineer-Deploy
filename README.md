@@ -117,6 +117,19 @@ source .venv/bin/activate  # On macOS/Linux
 python main.py
 ```
 
+### Running with Docker
+
+The `Dockerfile` in `starter_code/` builds a production image: a multi-stage build on the uv base image, a non-root user, and Gunicorn managing two Uvicorn workers. Build and run it from `starter_code/`:
+
+```bash
+docker build -t hypersite:latest .
+docker run --env-file .env -p 8000:8000 hypersite:latest
+```
+
+The image contains no secrets (`.dockerignore` keeps `.env` out of the build), so the environment variables are passed at runtime with `--env-file`. Docker reads that file literally: write values without quotes (`LANGFUSE_BASE_URL=https://cloud.langfuse.com`, not `LANGFUSE_BASE_URL="..."`) and without trailing comments, or the quotes become part of the value.
+
+The image is about 750 MB uncompressed. Most of it is the Python dependencies (NeMo Guardrails pulls in onnxruntime, pandas and numpy).
+
 ### Running the Tests
 
 The tests run offline (no LLM, Langfuse, Redis or Qdrant needed):
@@ -199,7 +212,9 @@ Here are the main directories and files in this repo:
 │   │   ├── test_assistant.py
 │   │   ├── test_copy_langfuse_prompts.py
 │   │   └── test_vector_store.py
+│   ├── .dockerignore      # Files kept out of the Docker image
 │   ├── .env.sample
+│   ├── Dockerfile         # Production image (Gunicorn + Uvicorn workers)
 │   ├── assistant.py       # LLM logic for one conversation turn (guardrails, chains, tool, history)
 │   ├── main.py            # FastAPI app with the POST /ask endpoint
 │   ├── schemas.py         # Pydantic request and response models
