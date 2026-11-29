@@ -37,6 +37,12 @@ BASE_DIR = Path(__file__).resolve().parent
 DATASET_PATH = BASE_DIR / "datasets" / "smartphones.json"
 GUARDRAILS_CONFIG_PATH = BASE_DIR / "config"
 
+# Names of the chat prompts stored in Langfuse (also used by
+# scripts/copy_langfuse_prompts.py to move them to a new Langfuse project)
+CONTEXT_PROMPT_NAME = "context_system_prompt"
+REVIEW_PROMPT_NAME = "review_system_prompt"
+PROMPT_NAMES = (CONTEXT_PROMPT_NAME, REVIEW_PROMPT_NAME)
+
 # Chat history settings
 DEFAULT_REDIS_URL = "redis://localhost:6380/0"
 CHAT_HISTORY_TTL_S = 3600  # Messages expire after 1 hour (seconds)
@@ -219,8 +225,8 @@ class SmartphoneAssistant:
         # request (the old EndSession tool was removed)
         self.llm_with_tools = self.llm.bind_tools([smartphone_info_tool])
 
-        self.context_prompt = self._load_chat_prompt("context_system_prompt")
-        self.review_prompt = self._load_chat_prompt("review_system_prompt")
+        self.context_prompt = self._load_chat_prompt(CONTEXT_PROMPT_NAME)
+        self.review_prompt = self._load_chat_prompt(REVIEW_PROMPT_NAME)
 
         # Trim the history sent to the context chain to limit token usage
         self.trimmer = trim_messages(

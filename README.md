@@ -75,7 +75,21 @@ The assistant runs as a FastAPI web service. Start it from `starter_code/`:
 uv run python main.py
 ```
 
-The server listens on `http://localhost:8000` and reloads when code changes. It needs the Langfuse, Redis and Qdrant services from `.env` to be running. Interactive API docs are at `http://localhost:8000/docs`.
+The server listens on `http://localhost:8000` and reloads when code changes. Interactive API docs are at `http://localhost:8000/docs`.
+
+The app uses managed cloud services, configured in `.env` (see `.env.sample`):
+
+- **Qdrant Cloud** holds the smartphone catalog. Set `QDRANT_URL` to the cluster endpoint and `QDRANT_API_KEY` to its API key. The first question that needs the catalog creates the `smartphones` collection and embeds the catalog; later runs reuse it.
+- **Redis Cloud** stores chat history. Set `REDIS_URL` to the database connection string (`redis://<username>:<password>@<public_endpoint>:<port>/0`).
+- **Langfuse Cloud** holds the traces and the prompts. Set `LANGFUSE_BASE_URL=https://cloud.langfuse.com` and the project's public and secret keys.
+
+The app loads the `context_system_prompt` and `review_system_prompt` chat prompts from Langfuse at startup, so a new Langfuse project needs them first. To copy them from another Langfuse project (for example a self-hosted one), set the `SOURCE_LANGFUSE_*` variables and run:
+
+```bash
+uv run python scripts/copy_langfuse_prompts.py
+```
+
+The same variables can point at local services instead (`http://localhost:6333` with no Qdrant key, `redis://localhost:6380/0`, `http://localhost:3000`).
 
 Send a question to the `/ask` endpoint:
 
@@ -178,9 +192,12 @@ Here are the main directories and files in this repo:
 │   │   └── prompts.yml
 │   ├── datasets
 │   │   └── smartphones.json
+│   ├── scripts
+│   │   └── copy_langfuse_prompts.py   # Copies the prompts to a new Langfuse project
 │   ├── tests
 │   │   ├── test_api.py
 │   │   ├── test_assistant.py
+│   │   ├── test_copy_langfuse_prompts.py
 │   │   └── test_vector_store.py
 │   ├── .env.sample
 │   ├── assistant.py       # LLM logic for one conversation turn (guardrails, chains, tool, history)

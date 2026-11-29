@@ -25,7 +25,8 @@ COLLECTION_NAME = "smartphones"
 EMBEDDING_SIZE = 1536
 
 # Qdrant server used when the QDRANT_URL environment variable is not set
-# (the local Docker container)
+# (the local Docker container). In production QDRANT_URL points at the
+# Qdrant Cloud cluster and QDRANT_API_KEY holds its API key.
 DEFAULT_QDRANT_URL = "http://localhost:6333"
 
 # Cached vector store and the lock that stops two concurrent requests from
@@ -76,6 +77,25 @@ def load_smartphone_documents(json_path: str) -> list[Document]:
     return documents
 
 
+def create_qdrant_client() -> QdrantClient:
+    """
+    Create a Qdrant client from the QDRANT_URL and QDRANT_API_KEY environment
+    variables.
+
+    The variables are read at call time so values loaded from .env are picked
+    up. QDRANT_API_KEY is optional: a local Qdrant container needs no key,
+    while a Qdrant Cloud cluster rejects requests without one.
+
+    :returns
+        QdrantClient: Client for the configured Qdrant server.
+    """
+    return QdrantClient(
+        url=os.getenv("QDRANT_URL", DEFAULT_QDRANT_URL),
+        # An empty value (e.g. "QDRANT_API_KEY=" in .env) means no key
+        api_key=os.getenv("QDRANT_API_KEY") or None,
+    )
+
+
 @observe(name="embed_documents")
 def build_product_store(json_path: str, embeddings_model: Embeddings) -> QdrantVectorStore:
     """
@@ -93,8 +113,7 @@ def build_product_store(json_path: str, embeddings_model: Embeddings) -> QdrantV
     :returns
         QdrantVectorStore: Vector store ready for similarity search.
     """
-    # Read the URL at call time so values loaded from .env are picked up
-    qdrant_client = QdrantClient(os.getenv("QDRANT_URL", DEFAULT_QDRANT_URL))
+    qdrant_client = create_qdrant_client()
 
     if not qdrant_client.collection_exists(collection_name=COLLECTION_NAME):
         # First run: create the collection with cosine distance, then embed
