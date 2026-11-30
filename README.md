@@ -130,6 +130,28 @@ The image contains no secrets (`.dockerignore` keeps `.env` out of the build), s
 
 The image is about 750 MB uncompressed. Most of it is the Python dependencies (NeMo Guardrails pulls in onnxruntime, pandas and numpy).
 
+### Deploying to AWS EC2
+
+The published image is `ghcr.io/bradenlimb/ai-engineer-deploy:latest` (public, built for linux/amd64 and linux/arm64). To run it on an EC2 instance:
+
+1. Launch an Ubuntu instance (free-tier type such as `t3.micro`) with a security group that allows SSH (port 22) from your IP and HTTP (port 80) from anywhere.
+2. Copy the setup script and your env file (unquoted `KEY=value` lines) to the instance:
+
+   ```bash
+   scp -i /path/to/key.pem starter_code/scripts/setup_ec2.sh .env ubuntu@<EC2_PUBLIC_IP>:~
+   ```
+
+3. Connect and run the script:
+
+   ```bash
+   ssh -i /path/to/key.pem ubuntu@<EC2_PUBLIC_IP>
+   bash setup_ec2.sh
+   ```
+
+The script adds a 2 GiB swap file (the two Gunicorn workers use about 650 MB under load, which is tight on a 1 GB instance), installs Docker Engine, pulls the image and runs it with `--restart always`, mapping port 80 on the instance to port 8000 in the container. Rerun it to deploy a newer image.
+
+The API is then available at `http://<EC2_PUBLIC_IP>/ask`, with docs at `http://<EC2_PUBLIC_IP>/docs`. The public IP changes if the instance is stopped and started.
+
 ### Running the Tests
 
 The tests run offline (no LLM, Langfuse, Redis or Qdrant needed):
@@ -206,7 +228,8 @@ Here are the main directories and files in this repo:
 │   ├── datasets
 │   │   └── smartphones.json
 │   ├── scripts
-│   │   └── copy_langfuse_prompts.py   # Copies the prompts to a new Langfuse project
+│   │   ├── copy_langfuse_prompts.py   # Copies the prompts to a new Langfuse project
+│   │   └── setup_ec2.sh               # Installs Docker on EC2 and runs the image
 │   ├── tests
 │   │   ├── test_api.py
 │   │   ├── test_assistant.py
